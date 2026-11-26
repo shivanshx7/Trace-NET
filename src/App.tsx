@@ -12,9 +12,12 @@ import { ActorDbView } from './components/views/ActorDbView';
 import { ReportsView } from './components/views/ReportsView';
 import { SettingsView } from './components/views/SettingsView';
 import { CodebaseExportModal } from './components/views/CodebaseExportModal';
+import { LoginView } from './components/LoginView';
 
 function MainApp() {
   const { showToast } = useToast();
+  const [authenticated, setAuthenticated] = useState(false);
+  const [authLoading, setAuthLoading] = useState(true);
   const [activeSection, setActiveSection] = useState<NavSection>('home');
   const [selectedModuleId, setSelectedModuleId] = useState<string>('server-status');
   const [isTerminalOpen, setIsTerminalOpen] = useState<boolean>(false);
@@ -32,12 +35,15 @@ function MainApp() {
 
   // Initial load & subscription
   useEffect(() => {
-    dbService.initialize().then(state => {
+    fetch('/api/auth/me', { credentials: 'same-origin' }).then(async response => {
+      if (!response.ok) return;
+      setAuthenticated(true);
+      const state = await dbService.initialize();
       setActors(state.actors);
       setInfrastructure(state.infrastructure);
       setLinkages(state.linkages);
       setReports(state.reports);
-    });
+    }).catch(() => {}).finally(() => setAuthLoading(false));
 
     // Subscribe to Docker Lab status changes
     const unsubDocker = dockerSimulator.subscribe((newStatus) => {
@@ -48,6 +54,22 @@ function MainApp() {
       unsubDocker();
     };
   }, []);
+
+  const handleLogin = async () => {
+    setAuthenticated(true);
+    const state = await dbService.initialize();
+    setActors(state.actors);
+    setInfrastructure(state.infrastructure);
+    setLinkages(state.linkages);
+    setReports(state.reports);
+  };
+  const handleLogout = async () => {
+    try { await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }); }
+    finally { setAuthenticated(false); }
+  };
+
+  if (authLoading) return <div className="min-h-screen bg-[#090A0D]" />;
+  if (!authenticated) return <LoginView onLogin={handleLogin} />;
 
   // Quick Action Handlers
   const handleStartLab = async () => {
@@ -108,6 +130,7 @@ function MainApp() {
         isOperating={isLabOperating}
         onOpenTerminal={() => setIsTerminalOpen(true)}
         onOpenExportModal={() => setIsExportModalOpen(true)}
+        onLogout={handleLogout}
       />
 
       {/* Main Content Area */}

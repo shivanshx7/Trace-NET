@@ -1,4 +1,4 @@
-CREATE TABLE "threat_actors" (
+∆CREATE TABLE "threat_actors" (
   "id" TEXT NOT NULL,
   "handle" TEXT NOT NULL,
   "category" TEXT NOT NULL,

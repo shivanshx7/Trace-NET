@@ -21,12 +21,12 @@ This project is a hands-on learning exercise. I’m building its features myself
 
 - React + TypeScript + Vite frontend
 - Express API
-- PostgreSQL database, accessed by the API through `pg`
+- PostgreSQL database, accessed by the API through Prisma
 
 ## Getting Started
 
 1. Install PostgreSQL and create a database, for example `createdb tracenet`.
-2. Set `DATABASE_URL`, for example `postgresql://postgres:password@localhost:5432/tracenet`.
+2. Copy `.env.example` to `.env` and set `DATABASE_URL`, `APP_USERNAME`, and a strong `APP_PASSWORD`.
 3. Apply the schema migration with `npx prisma migrate dev --name init`.
 4. Seed the bundled sample records with `npx prisma db seed` (optional; the app also initializes sample data on first connection).
 5. In one terminal run `npm run server`.
@@ -39,6 +39,10 @@ The same React application can run in an Electron window. Install dependencies w
 The desktop app uses the existing local sample data and browser storage fallback when the PostgreSQL API is not running. To use PostgreSQL, start the API with `npm run server` and configure `DATABASE_URL` as described above.
 
 The API is available at `http://localhost:3001/api/health`. If PostgreSQL is unreachable, the app falls back to bundled sample data and a local browser backup. Changes made while offline stay in the browser backup; they are not automatically synchronized to PostgreSQL.
+
+## Login and access control
+
+The application requires the configured `APP_USERNAME` and `APP_PASSWORD` to sign in. The API creates an eight-hour, HttpOnly, SameSite=Strict session cookie and requires it for state read/write endpoints. The session is held in server memory and is cleared when the API restarts. This prototype currently has one configured administrator account; it does not support account registration, multiple roles, or per-record ownership. Do not use this single-account demo setup as-is for a public production service.
 
 ## Database Model
 

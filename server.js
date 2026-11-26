@@ -1,18 +1,62 @@
 import 'dotenv/config';
 import express from 'express';
 import { PrismaClient } from '@prisma/client';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 
 const app = express();
 const prisma = new PrismaClient();
 const port = Number(process.env.API_PORT || 3001);
+const sessions = new Map();
+const SESSION_TTL = 8 * 60 * 60 * 1000;
 app.use(express.json({ limit: '5mb' }));
+
+function readCookie(req, name) {
+  const entry = req.headers.cookie?.split(';').map(part => part.trim()).find(part => part.startsWith(`${name}=`));
+  return entry ? decodeURIComponent(entry.slice(name.length + 1)) : '';
+}
+function credentialsMatch(input, expected) {
+  const a = Buffer.from(String(input || ''));
+  const b = Buffer.from(String(expected || ''));
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+function requireAuth(req, res, next) {
+  const token = readCookie(req, 'tracenet_session');
+  const session = token && sessions.get(token);
+  if (!session || session.expiresAt < Date.now()) {
+    if (token) sessions.delete(token);
+    return res.status(401).json({ error: 'Authentication required.' });
+  }
+  req.user = session.user;
+  next();
+}
+
+app.post('/api/auth/login', (req, res) => {
+  const configuredUser = process.env.APP_USERNAME;
+  const configuredPassword = process.env.APP_PASSWORD;
+  if (!configuredUser || !configuredPassword) return res.status(503).json({ error: 'Login is not configured. Set APP_USERNAME and APP_PASSWORD.' });
+  if (!credentialsMatch(req.body?.username, configuredUser) || !credentialsMatch(req.body?.password, configuredPassword)) {
+    return res.status(401).json({ error: 'Invalid username or password.' });
+  }
+  const token = randomBytes(32).toString('hex');
+  const user = { username: configuredUser, role: 'admin' };
+  sessions.set(token, { user, expiresAt: Date.now() + SESSION_TTL });
+  res.setHeader('Set-Cookie', `tracenet_session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${SESSION_TTL / 1000}${process.env.NODE_ENV === 'production' ? '; Secure' : ''}`);
+  res.json({ user, expiresIn: SESSION_TTL / 1000 });
+});
+app.post('/api/auth/logout', (req, res) => {
+  const token = readCookie(req, 'tracenet_session');
+  if (token) sessions.delete(token);
+  res.setHeader('Set-Cookie', 'tracenet_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0');
+  res.json({ ok: true });
+});
+app.get('/api/auth/me', requireAuth, (req, res) => res.json({ user: req.user }));
 
 app.get('/api/health', async (_req, res) => {
   try { await prisma.$queryRaw`SELECT 1`; res.json({ ok: true, database: 'PostgreSQL', orm: 'Prisma' }); }
   catch { res.status(503).json({ ok: false, error: 'PostgreSQL connection failed' }); }
 });
 
-app.get('/api/state', async (_req, res) => {
+app.get('/api/state', requireAuth, async (_req, res) => {
   try {
     const [actors, infrastructure, linkages, reports, settings] = await Promise.all([
       prisma.threatActor.findMany({ orderBy: { id: 'asc' }, select: { data: true } }),
@@ -25,7 +69,7 @@ app.get('/api/state', async (_req, res) => {
   } catch (error) { console.error(error); res.status(500).json({ error: 'Could not read PostgreSQL data' }); }
 });
 
-app.put('/api/state', async (req, res) => {
+app.put('/api/state', requireAuth, async (req, res) => {
   const state = req.body;
   if (!state || !Array.isArray(state.actors) || !Array.isArray(state.infrastructure) || !Array.isArray(state.linkages) || !Array.isArray(state.reports)) return res.status(400).json({ error: 'Invalid database snapshot' });
   try {

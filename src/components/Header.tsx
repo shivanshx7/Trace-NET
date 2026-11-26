@@ -25,6 +25,7 @@ interface HeaderProps {
   isOperating: boolean;
   onOpenTerminal: () => void;
   onOpenExportModal: () => void;
+  onLogout: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -36,7 +37,8 @@ export const Header: React.FC<HeaderProps> = ({
   onResetLab,
   isOperating,
   onOpenTerminal,
-  onOpenExportModal
+  onOpenExportModal,
+  onLogout
 }) => {
   const isRunning = containers.some(c => c.status === 'running');
   const runningCount = containers.filter(c => c.status === 'running').length;
@@ -117,6 +119,7 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Right Actions */}
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <button onClick={onLogout} className="rounded-md border border-white/10 px-3 py-1.5 text-xs text-white/65 hover:text-white">Sign out</button>
           {!isRunning ? (
             <button
               onClick={onStartLab}

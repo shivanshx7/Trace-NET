@@ -8,7 +8,8 @@
 - **Actor and infrastructure workspace:** browse and search sample actor dossiers, inspect infrastructure and relationship visualizations, and add or edit actor profiles.
 - **Reports and exports:** view a sample investigation summary, print it to PDF through the browser, and download actor or server-clue CSV files or a JSON database backup.
 - **Settings and terminal experiences:** provide supporting prototype views for configuration and a simulated CLI.
-- **Browser-local data:** actor, infrastructure, linkage, report, and settings records are stored with `localStorage` and are scoped to the browser profile.
+- **Login-protected API:** a configured administrator signs in through an HttpOnly session cookie; state read and write endpoints require a valid session.
+- **Browser-local data:** actor, infrastructure, linkage, report, and settings records can use `localStorage` as an offline backup scoped to the browser profile.
 
 ## Product principles
 
@@ -19,4 +20,4 @@
 
 ## Not currently implemented
 
-Live Tor or clearnet scanning, real Docker orchestration, external intelligence API queries, a server-backed database, authentication, and verified attribution are not implemented in the current project.
+Live Tor or clearnet scanning, real Docker orchestration, external intelligence API queries, multi-user accounts, per-record ownership, and verified attribution are not implemented in the current project. Login currently uses one administrator username and password configured through environment variables.
