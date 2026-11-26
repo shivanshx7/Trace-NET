@@ -27,8 +27,8 @@ This project is a hands-on learning exercise. I’m building its features myself
 
 1. Install PostgreSQL and create a database, for example `createdb tracenet`.
 2. Copy `.env.example` to `.env` and set `DATABASE_URL`, `APP_USERNAME`, and a strong `APP_PASSWORD`.
-3. Apply the schema migration with `npx prisma migrate dev --name init`.
-4. Seed the bundled sample records with `npx prisma db seed` (optional; the app also initializes sample data on first connection).
+3. Apply the schema migrations with `npm run db:migrate`.
+4. Run `npm run db:seed` to create the administrator account and seed the bundled sample records. The password is stored as a salted scrypt hash in PostgreSQL.
 5. In one terminal run `npm run server`.
 6. In another terminal run `npm run dev` and open `http://localhost:3000`.
 
@@ -42,7 +42,7 @@ The API is available at `http://localhost:3001/api/health`. If PostgreSQL is unr
 
 ## Login and access control
 
-The application requires the configured `APP_USERNAME` and `APP_PASSWORD` to sign in. The API creates an eight-hour, HttpOnly, SameSite=Strict session cookie and requires it for state read/write endpoints. The session is held in server memory and is cleared when the API restarts. This prototype currently has one configured administrator account; it does not support account registration, multiple roles, or per-record ownership. Do not use this single-account demo setup as-is for a public production service.
+Set `APP_USERNAME` and `APP_PASSWORD` in `.env`, then run the database migration and seed commands. Seeding creates or updates the administrator account in the Prisma `User` table. The database stores a salted scrypt password hash, not the plaintext password. The API creates an eight-hour, HttpOnly, SameSite=Strict session cookie and requires it for state reads; state writes also require the `admin` role. Sessions are held in server memory and cleared when the API restarts. This prototype currently has one seeded administrator account and does not support public account registration or per-record ownership. Do not use this single-account demo setup as-is for a public production service.
 
 ## Database Model
 

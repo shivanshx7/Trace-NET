@@ -20,4 +20,4 @@
 
 ## Not currently implemented
 
-Live Tor or clearnet scanning, real Docker orchestration, external intelligence API queries, multi-user accounts, per-record ownership, and verified attribution are not implemented in the current project. Login currently uses one administrator username and password configured through environment variables.
+Live Tor or clearnet scanning, real Docker orchestration, external intelligence API queries, public multi-user registration, per-record ownership, and verified attribution are not implemented in the current project. Prisma stores a salted scrypt hash for the seeded administrator account; the configured password is seed input and is not stored as plaintext in the database.
